@@ -1,0 +1,29 @@
+-- Estrutura do banco do Bingo do Churrasco
+-- Use com: mysql -u usuario -p nome_do_banco < schema.sql
+
+CREATE TABLE IF NOT EXISTS names (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(255) NOT NULL
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cards (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    token VARCHAR(64) UNIQUE NOT NULL,
+    items JSON NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS draws (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name_id INT NOT NULL,
+    drawn_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (name_id) REFERENCES names(id)
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS claims (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    card_id INT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    claim_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (card_id) REFERENCES cards(id)
+) CHARACTER SET utf8mb4;

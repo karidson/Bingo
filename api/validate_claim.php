@@ -2,7 +2,7 @@
 require_once 'helpers.php';
 header('Content-Type: application/json');
 $input=json_decode(file_get_contents('php://input'),true);
-if(($input['key']??'')!=='123'){ echo json_encode(['error'=>'unauthorized']); exit; }
+if(ADMIN_KEY===''||!hash_equals(ADMIN_KEY,(string)($input['key']??''))){ echo json_encode(['error'=>'unauthorized']); exit; }
 
 $id=intval($input['id']);
 $ok=$input['ok']?'validated':'rejected';

@@ -1,132 +1,79 @@
 # 🎱 Bingo do Churrasco
 
-Sistema de Bingo online desenvolvido em PHP para eventos e confraternizações. Permite que os participantes recebam cartelas personalizadas e acompanhem o sorteio em tempo real.
+Bingo online para eventos e confraternizações. Cada convidado abre o link no celular, recebe uma cartela com nomes dos participantes e vê os nomes sorteados serem marcados sozinhos. Quem completar a quantidade de nomes necessária aperta **BINGO!**, e o organizador confere e valida.
 
-## ✨ Funcionalidades
+![PHP](https://img.shields.io/badge/PHP-7.4+-777BB4?style=flat&logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-5.7+-4479A1?style=flat&logo=mysql&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-puro-F7DF1E?style=flat&logo=javascript&logoColor=black)
 
-- **Interface do Jogador**: Entrada simples com nome opcional, visualização da cartela pessoal e marcação automática dos nomes sorteados
-- **Painel Administrativo**: Controle de sorteio e validação de ganhadores
-- **Cartelas Únicas**: Cada jogador recebe uma cartela com 13 nomes aleatórios
-- **Sistema de Vitória**: Primeiro a completar 5 nomes sorteados ganha
-- **Tempo Real**: Atualizações automáticas via polling
+> Projeto pessoal, feito por Karidson Bessa. É uma versão simples e funcional, sem frameworks.
 
-## 🛠️ Tecnologias
+## Como funciona
 
-- **Backend**: PHP 7.4+
-- **Banco de Dados**: MySQL
-- **Frontend**: HTML, CSS, JavaScript (Vanilla)
+1. **O convidado** abre `index.php` e toca em "Entrar e pegar minha cartela". O sistema sorteia uma cartela única (13 nomes, ajustável).
+2. **O organizador** abre `admin.php`, digita a chave de administrador e toca em "Sortear" para cada rodada.
+3. **As telas se atualizam sozinhas** a cada 1,5 segundo, sem recarregar a página, e os nomes sorteados ficam marcados nas cartelas.
+4. **Ao completar 5 nomes** (ajustável), o convidado toca em "BINGO!". A reivindicação só é aceita se os números realmente baterem com os sorteios.
+5. **O organizador valida ou rejeita** a reivindicação no painel.
 
-## 📁 Estrutura do Projeto
+## Funcionalidades
+
+- Cartelas únicas e aleatórias, geradas no servidor para cada convidado.
+- Sorteio sem repetição, protegido por chave de administrador.
+- Atualização em tempo real por consulta periódica (polling).
+- Conferência automática no servidor antes de aceitar um "BINGO!".
+- Painel do organizador para validar ou rejeitar ganhadores.
+
+## Tecnologias
+
+PHP 7.4+ (PDO) · MySQL · HTML, CSS e JavaScript puro, sem dependências
+
+## Como instalar
+
+1. **Banco de dados:** crie um banco MySQL e importe a estrutura e os nomes de exemplo:
+
+   ```bash
+   mysql -u usuario -p nome_do_banco < schema.sql
+   mysql -u usuario -p nome_do_banco < exemplo_nomes.sql
+   ```
+
+   Edite `exemplo_nomes.sql` (ou insira direto na tabela `names`) com os nomes dos convidados do seu evento.
+
+2. **Configuração:** copie `config.example.php` para `config.php` e preencha:
+
+   | Parâmetro | Para que serve |
+   |---|---|
+   | `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` | Acesso ao banco |
+   | `ADMIN_KEY` | Chave que o organizador digita em `admin.php`. **Troque o valor de exemplo.** Se ficar vazia, o sorteio fica bloqueado. |
+   | `NAMES_PER_CARD` | Nomes por cartela (padrão 13) |
+   | `MATCHES_TO_WIN` | Nomes necessários para ganhar (padrão 5) |
+
+3. **Publique** a pasta em qualquer servidor com PHP e acesse `index.php`.
+
+Para testar no seu computador: `php -S localhost:8000` dentro da pasta do projeto.
+
+## Estrutura
 
 ```
-├── index.php          # Interface do jogador
-├── admin.php          # Painel administrativo
-├── config.php         # Configurações do banco de dados
-├── css/
-│   └── styles.css     # Estilos da aplicação
-├── js/
-│   ├── player.js      # Lógica do jogador
-│   └── admin.js       # Lógica do admin
-└── api/
-    ├── create_card.php      # Cria nova cartela
-    ├── draw.php             # Realiza sorteio
-    ├── poll.php             # Consulta números sorteados
-    ├── claim.php            # Reivindica vitória
-    ├── validate_claim.php   # Valida reivindicação
-    ├── list_claims.php      # Lista reivindicações
-    ├── get_names_for_ids.php # Retorna nomes por IDs
-    └── helpers.php          # Funções auxiliares
+index.php            tela do jogador
+admin.php            painel do organizador
+config.example.php   modelo de configuração
+schema.sql           estrutura do banco
+exemplo_nomes.sql    nomes de exemplo
+api/                 sorteio, cartelas, consulta, reivindicação e validação
+js/                  lógica do jogador e do organizador
+css/                 estilos
 ```
 
-## ⚙️ Configuração
+## Segurança
 
-### 1. Banco de Dados
+- Consultas ao banco com *prepared statements* (PDO).
+- A chave de administrador fica no `config.php`, que não vai para o repositório, e é comparada de forma segura.
+- Sistema pensado para eventos pequenos e de curta duração. Para uso público, coloque atrás de HTTPS.
 
-Crie um banco de dados MySQL e execute o seguinte SQL:
+## Limitações e ideias para evoluir
 
-```sql
-CREATE TABLE names (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(255) NOT NULL
-);
-
-CREATE TABLE cards (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    token VARCHAR(32) UNIQUE NOT NULL,
-    items JSON NOT NULL,
-    player_name VARCHAR(255),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE draws (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name_id INT NOT NULL,
-    drawn_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (name_id) REFERENCES names(id)
-);
-
-CREATE TABLE claims (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    card_token VARCHAR(32) NOT NULL,
-    status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
-    claimed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-Popule a tabela `names` com os nomes dos participantes do churrasco:
-
-```sql
-INSERT INTO names (nome) VALUES 
-('João'), ('Maria'), ('Pedro'), ('Ana'), -- adicione mais nomes
-```
-
-### 2. Configuração do Ambiente
-
-Edite o arquivo `config.php` com as credenciais do seu banco de dados:
-
-```php
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'seu_banco');
-define('DB_USER', 'seu_usuario');
-define('DB_PASS', 'sua_senha');
-```
-
-### 3. Chave do Administrador
-
-No arquivo `api/draw.php`, altere a chave de administrador:
-
-```php
-$admin_key = 'sua_chave_secreta';
-```
-
-## 🚀 Como Usar
-
-### Para Jogadores
-1. Acesse `index.php`
-2. Opcionalmente digite seu nome
-3. Clique em "Entrar e pegar minha cartela"
-4. Aguarde os sorteios - os nomes são marcados automaticamente
-5. Quando completar 5 nomes, clique em "BINGO!"
-
-### Para Administradores
-1. Acesse `admin.php`
-2. Digite a chave de administrador
-3. Clique em "Sortear" para sortear um novo nome
-4. Valide as reivindicações de vitória quando aparecerem
-
-## 📋 Parâmetros Configuráveis
-
-No arquivo `config.php`:
-
-| Parâmetro | Descrição | Valor Padrão |
-|-----------|-----------|--------------|
-| `NAMES_PER_CARD` | Quantidade de nomes por cartela | 13 |
-| `MATCHES_TO_WIN` | Nomes necessários para ganhar | 5 |
-
-## 📄 Licença
-
-Este projeto é de código aberto e pode ser usado livremente.
-
----
-
-Feito com ❤️ para churrascos mais divertidos!
+- Ao recarregar a página, a cartela não volta a aparecer na tela (o identificador fica guardado no navegador, mas ela não é redesenhada).
+- Visual mais caprichado e adaptado ao celular.
+- Tela de projeção com o último nome sorteado, para telão.
+- Mais de um tipo de bingo (linha, cartela cheia) e vários jogos ao mesmo tempo.

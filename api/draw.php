@@ -2,9 +2,9 @@
 require_once 'helpers.php';
 header('Content-Type: application/json');
 
-$admin_key='123';
+$admin_key=ADMIN_KEY;
 $provided=$_POST['key']??'';
-if($provided!==$admin_key){ echo json_encode(['error'=>'unauthorized']); exit; }
+if($admin_key===''||!hash_equals($admin_key,(string)$provided)){ echo json_encode(['error'=>'unauthorized']); exit; }
 
 $pdo=db();
 $stmt=$pdo->query('SELECT id FROM names WHERE id NOT IN (SELECT name_id FROM draws)');
